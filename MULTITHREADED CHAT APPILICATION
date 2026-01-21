@@ -1,0 +1,126 @@
+import java.io.*;
+import java.net.*;
+import java.util.*;
+
+public class ChatServer {
+    private static Set<ClientHandler> clients = new HashSet<>();
+
+    public static void main(String[] args) {
+        try {
+            ServerSocket serverSocket = new ServerSocket(1234);
+            System.out.println("Server started...");
+
+            while (true) {
+                Socket socket = serverSocket.accept();
+                ClientHandler client = new ClientHandler(socket);
+                clients.add(client);
+                client.start();
+            }
+        } catch (Exception e) {
+            System.out.println("Server error");
+        }
+    }
+
+    static void broadcast(String message) {
+        for (ClientHandler client : clients) {
+            client.sendMessage(message);
+        }
+    }
+
+    static class ClientHandler extends Thread {
+        Socket socket;
+        PrintWriter out;
+        BufferedReader in;
+
+        ClientHandler(Socket socket) {
+            this.socket = socket;
+        }
+
+        public void run() {
+            try {
+                in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+                out = new PrintWriter(socket.getOutputStream(), true);
+
+                String msg;
+                while ((msg = in.readLine()) != null) {
+                    System.out.println("Client: " + msg);
+                    broadcast(msg);
+                }
+            } catch (Exception e) {
+                System.out.println("Client disconnected");
+            }
+        }
+
+        void sendMessage(String msg) {
+            out.println(msg);
+        }
+    }
+}
+ CHAT CLIENT.JAVA
+import java.io.*;
+import java.net.*;
+import java.util.Scanner;
+
+public class ChatClient {
+    public static void main(String[] args) {
+        try {
+            Socket socket = new Socket("localhost", 1234);
+
+            BufferedReader in = new BufferedReader(
+                    new InputStreamReader(socket.getInputStream()));
+            PrintWriter out = new PrintWriter(
+                    socket.getOutputStream(), true);
+
+            Scanner sc = new Scanner(System.in);
+
+            new Thread(() -> {
+                try {
+                    String msg;
+                    while ((msg = in.readLine()) != null) {
+                        System.out.println(msg);
+                    }
+                } catch (Exception e) {}
+            }).start();
+
+            while (true) {
+                out.println(sc.nextLine());
+            }
+
+        } catch (Exception e) {
+            System.out.println("Connection error");
+        }
+    }
+}
+
+Compile both files:
+
+javac ChatServer.java
+javac ChatClient.java
+
+
+Run server first:
+
+java ChatServer
+
+
+Open 2 or more terminals
+
+Run client in each terminal:
+
+java ChatClient
+
+OUTPUT
+API Response:
+
+[
+  {
+    "id": 1,
+    "name": "Leanne Graham",
+    "email": "Sincere@april.biz"
+  },
+  {
+    "id": 2,
+    "name": "Ervin Howell",
+    "email": "Shanna@melissa.tv"
+  }
+]
